@@ -42,3 +42,27 @@ def test_cached_cube_reusable_only_for_same_orbital_grid_and_not_lower_contour()
     assert not contour_cube_key_usable(key, orbital, 60, 0.02)
     assert not contour_cube_key_usable(key, orbital, 75, 0.05)
     assert not contour_cube_key_usable(key, other, 60, 0.05)
+
+
+def test_orbital_label_pads_id_so_columns_line_up():
+    assert orbital_label(_orbital('3.7', -0.19123), id_width=5) == '3.7   [2.000] (-0.1912)'
+    assert orbital_label(_orbital('102.1', -0.29214, 1.30712), id_width=5) == '102.1 [1.307] (-0.2921)'
+
+
+def test_orbital_list_rows_data_marks_and_height(qtbot):
+    from iMolpro.vtk_molecule_widget import OrbitalList
+    orbitals = [_orbital(f'{i}.1', -1.0 / i) for i in range(1, 16)]
+    widget = OrbitalList(orbitals, visible_rows=10)
+    qtbot.addWidget(widget)
+    assert widget.count() == 15
+    assert widget.orbital_id(0) == '1.1' and widget.orbital_id(14) == '15.1'
+    assert widget.orbital_id(15) is None
+    assert widget.item(0).text().startswith('1.1  [2.000]')
+    assert widget.item(0).icon().cacheKey() != 0
+    widget.set_marked(3, True)
+    assert widget.item(3).icon().cacheKey() != widget.item(0).icon().cacheKey()
+    row_height = widget.sizeHintForRow(0)
+    assert 10 * row_height <= widget.height() < 11 * row_height
+    short = OrbitalList(orbitals[:3])
+    qtbot.addWidget(short)
+    assert short.height() < 4 * short.sizeHintForRow(0)
